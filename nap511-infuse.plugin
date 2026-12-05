@@ -5,7 +5,7 @@
 #!tag = 字幕,Infuse
 
 [Script]
-http-request ^https:\/\/api\.opensubtitles\.com\/api\/v1\/(subtitles|download|login|logout|infos\/user|infos\/languages)(\?.*)?$ script-path=https://raw.githubusercontent.com/aqyangaq/mine115/refs/heads/main/nap511-infuse.js, requires-body=true, timeout=60, tag=Infuse-迅雷字幕
+http-request ^https:\/\/api\.opensubtitles\.com\/api\/v1\/ script-path=https://cdn.jsdelivr.net/gh/aqyangaq/mine115@main/nap511-infuse.js, requires-body=true, timeout=60, tag=Infuse-迅雷字幕
 
 [Mitm]
 hostname = api.opensubtitles.com
