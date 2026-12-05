@@ -27,6 +27,7 @@
   var STORE_LIMIT = 180;
   var RESULT_LIMIT = 50;
   var REQUEST_TIMEOUT = 9000;
+  var DEBUG_NOTIFY = true;
 
   var LANGUAGE_CODES = [
     "zh-cn", "zh-tw", "ze", "en", "ja", "ko", "fr", "de", "es", "ru",
@@ -544,6 +545,8 @@
     }
 
     if (fileId === null || fileId === undefined || fileId === "") {
+      debugNotify("缺少 file_id", METHOD + " " + requestUrl() + "\nbody=" + String(requestBody() || "").slice(0, 160));
+      console.log("[nap511] 下载请求缺少 file_id");
       sendJson(400, { message: "缺少 file_id" });
       return;
     }
@@ -551,6 +554,8 @@
     var id = String(fileId).replace(/\.0$/, "");
     var record = readSubtitle(id);
     if (!record || !record.u) {
+      var indexList = readStoreIndex();
+      debugNotify("下载失败：未找到映射", "id=" + id + "\n索引内=" + (indexList.indexOf(id) >= 0 ? "有" : "无") + "，已存记录=" + indexList.length);
       console.log("[nap511] 下载失败，未找到映射: " + id);
       sendJson(404, { message: "字幕缓存已失效，请在 Infuse 中重新搜索" });
       return;
@@ -558,6 +563,7 @@
 
     var link = String(record.u).replace(/^http:\/\//i, "https://");
     var fileName = record.n || ("subtitle." + (record.e || "srt"));
+    debugNotify("下载: " + fileName, "id=" + id + "\nlink=" + link.slice(0, 120));
     console.log("[nap511] 下载字幕: " + fileName);
 
     sendJson(200, {
@@ -661,6 +667,26 @@
     }
 
     $persistentStore.write(JSON.stringify(merged), STORE_INDEX);
+  }
+
+  function readStoreIndex() {
+    try {
+      var raw = $persistentStore.read(STORE_INDEX);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return parsed && parsed.length ? parsed.map(String) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function debugNotify(subtitle, content) {
+    if (!DEBUG_NOTIFY) return;
+    try {
+      if (typeof $notification !== "undefined" && $notification &&
+          typeof $notification.post === "function") {
+        $notification.post("nap511", subtitle, String(content).slice(0, 300));
+      }
+    } catch (e) {}
   }
 
   /* ------------------------------- 工具 ------------------------------- */
