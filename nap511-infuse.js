@@ -16,8 +16,9 @@
 (function () {
   "use strict";
 
-  var PATH = parsePath(requestUrl());
+  var PATH = parsePath(requestUrl()).replace(/\/+$/, "");
   var METHOD = requestMethod();
+  var SCRIPT_VERSION = "v3-debug";
 
   var XUNLEI_API = "https://api-shoulei-ssl.xunlei.com/oracle/subtitle?name=";
   var IMDB_SUGGEST = "https://v3.sg.media-imdb.com/suggestion/x/";
@@ -103,7 +104,8 @@
       sendJson(200, { status: 200 });
       return;
     }
-    // 未处理的请求直接放行。
+    // 未处理的请求直接放行，但先报告路径，便于定位 Infuse 的新接口。
+    debugNotify("未处理请求 " + SCRIPT_VERSION, METHOD + " " + requestUrl());
     $done({});
   }
 
@@ -355,6 +357,7 @@
     updateStoreIndex(idsToKeep);
 
     console.log("[nap511] 返回 " + data.length + " 条字幕（迅雷原始 " + rawItems.length + " 条）");
+    debugNotify("搜索完成 " + SCRIPT_VERSION, "返回 " + data.length + " 条（原始 " + rawItems.length + " 条）");
     sendJson(200, {
       total_pages: data.length ? 1 : 0,
       total_count: data.length,
@@ -545,7 +548,7 @@
     }
 
     if (fileId === null || fileId === undefined || fileId === "") {
-      debugNotify("缺少 file_id", METHOD + " " + requestUrl() + "\nbody=" + String(requestBody() || "").slice(0, 160));
+      debugNotify("缺少 file_id " + SCRIPT_VERSION, METHOD + " " + requestUrl() + "\nbody=" + String(requestBody() || "").slice(0, 160));
       console.log("[nap511] 下载请求缺少 file_id");
       sendJson(400, { message: "缺少 file_id" });
       return;
@@ -555,7 +558,7 @@
     var record = readSubtitle(id);
     if (!record || !record.u) {
       var indexList = readStoreIndex();
-      debugNotify("下载失败：未找到映射", "id=" + id + "\n索引内=" + (indexList.indexOf(id) >= 0 ? "有" : "无") + "，已存记录=" + indexList.length);
+      debugNotify("下载失败：未找到映射 " + SCRIPT_VERSION, "id=" + id + "\n索引内=" + (indexList.indexOf(id) >= 0 ? "有" : "无") + "，已存记录=" + indexList.length);
       console.log("[nap511] 下载失败，未找到映射: " + id);
       sendJson(404, { message: "字幕缓存已失效，请在 Infuse 中重新搜索" });
       return;
@@ -563,7 +566,7 @@
 
     var link = String(record.u).replace(/^http:\/\//i, "https://");
     var fileName = record.n || ("subtitle." + (record.e || "srt"));
-    debugNotify("下载: " + fileName, "id=" + id + "\nlink=" + link.slice(0, 120));
+    debugNotify("下载 " + SCRIPT_VERSION + ": " + fileName, "id=" + id + "\nlink=" + link.slice(0, 120));
     console.log("[nap511] 下载字幕: " + fileName);
 
     sendJson(200, {
