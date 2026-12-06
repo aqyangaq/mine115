@@ -22,7 +22,7 @@
   var HOST = parseHost(requestUrl());
   var SUBTITLE_FILE_PATH = /^\/[0-9A-Fa-f]{2}\/[0-9A-Fa-f]{2}\/[0-9A-Fa-f]{40}\.[A-Za-z0-9]+$/.test(PATH);
   var METHOD = requestMethod();
-  var SCRIPT_VERSION = "v6-sr-body64";
+  var SCRIPT_VERSION = "v7-nolangfilter";
 
   var XUNLEI_API = "https://api-shoulei-ssl.xunlei.com/oracle/subtitle?name=";
   var IMDB_SUGGEST = "https://v3.sg.media-imdb.com/suggestion/x/";
@@ -330,15 +330,9 @@
       mapped.push(item);
     }
 
+    // 迅雷库以中文为主；Infuse 常按 languages=en 请求，硬过滤会把中文条目全部滤掉，
+    // 因此这里只排序（请求语言优先），不丢弃任何条目。
     var filtered = mapped;
-    if (requested.length) {
-      var matched = [];
-      for (var j = 0; j < mapped.length; j++) {
-        if (intersects(mapped[j].langCodes, requested)) matched.push(mapped[j]);
-      }
-      // 语言映射可能有遗漏，匹配不到时仍返回全部，避免 Infuse 显示空列表。
-      if (matched.length) filtered = matched;
-    }
 
     filtered.sort(function (a, b) {
       var aLang = requested.length && intersects(a.langCodes, requested) ? 0 : 1;
