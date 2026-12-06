@@ -22,7 +22,7 @@
   var HOST = parseHost(requestUrl());
   var SUBTITLE_FILE_PATH = /^\/[0-9A-Fa-f]{2}\/[0-9A-Fa-f]{2}\/[0-9A-Fa-f]{40}\.[A-Za-z0-9]+$/.test(PATH);
   var METHOD = requestMethod();
-  var SCRIPT_VERSION = "v5-duration";
+  var SCRIPT_VERSION = "v6-sr-body64";
 
   var XUNLEI_API = "https://api-shoulei-ssl.xunlei.com/oracle/subtitle?name=";
   var IMDB_SUGGEST = "https://v3.sg.media-imdb.com/suggestion/x/";
@@ -844,8 +844,38 @@
       : "GET";
   }
 
+  // Shadowrocket 下读取 $request.body 会把脚本返回的响应体替换成请求体，
+  // 改用 body64（base64）绕过该行为；其他运行时没有 body64 时回退到 body。
   function requestBody() {
-    return (typeof $request !== "undefined" && $request) ? $request.body : "";
+    if (typeof $request === "undefined" || !$request) return "";
+    try {
+      if (typeof $request.body64 === "string" && $request.body64) {
+        return base64ToUtf8($request.body64);
+      }
+    } catch (e) {}
+    return (typeof $request.body !== "undefined" && $request.body !== null) ? $request.body : "";
+  }
+
+  function base64ToUtf8(input) {
+    var text = String(input || "").replace(/[^A-Za-z0-9+/=]/g, "");
+    if (!text) return "";
+    var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    var binary = "";
+    for (var i = 0; i < text.length; i += 4) {
+      var n = 0;
+      for (var j = 0; j < 4; j++) {
+        var c = text.charAt(i + j);
+        n = (n << 6) | (c === "" || c === "=" ? 0 : chars.indexOf(c));
+      }
+      binary += String.fromCharCode((n >> 16) & 0xff);
+      if (text.charAt(i + 2) !== "=" && i + 2 < text.length) binary += String.fromCharCode((n >> 8) & 0xff);
+      if (text.charAt(i + 3) !== "=" && i + 3 < text.length) binary += String.fromCharCode(n & 0xff);
+    }
+    try {
+      return decodeURIComponent(escape(binary));
+    } catch (e) {
+      return binary;
+    }
   }
 
   function parsePath(url) {
